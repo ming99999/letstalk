@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  caddy:
+    image: caddy:alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./letstalk_app/build/web:/var/www/html
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - letstalk_net
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      - LIVEKIT_API_KEY=devkey
+      - LIVEKIT_API_SECRET=secret
+      - LIVEKIT_SERVER_URL=http://livekit:7880
+      - LIVEKIT_PUBLIC_URL=wss://34.169.217.93.nip.io
+    networks:
+      - letstalk_net
+
+  livekit:
+    image: livekit/livekit-server:latest
+    restart: unless-stopped
+    command: "--keys 'devkey: secret' --bind 0.0.0.0 --node-ip 34.169.217.93"
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+      - "8815:8815/udp"
+    networks:
+      - letstalk_net
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  letstalk_net:
+    driver: bridge
